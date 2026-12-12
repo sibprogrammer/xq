@@ -87,8 +87,9 @@ Disables pager for the output.
 .PP
 \fBXQ_PAGER\fR, \fBPAGER\fR
 .RS 4
-Specifies the pager command used to display the output (e.g., \fBless\fR or \fBmore\fR).
-\fBXQ_PAGER\fR takes precedence over \fBPAGER\fR.
+Specifies the pager executable name or path (e.g., \fBless\fR or \fBmore\fR).
+Do not include arguments; use an executable wrapper to supply them.
+\fBXQ_PAGER\fR takes precedence over \fBPAGER\fR, even when empty.
 If the variable is set to an empty value, the output is printed without a pager.
 .RE
 .SH EXAMPLES

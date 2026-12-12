@@ -105,8 +105,11 @@ This will output the result in JSON format, preserving the XML structure. The JS
 - Repeated elements are automatically converted to arrays
 - Elements with only text content are represented as strings
 
-The output is piped to a pager if it is defined via the `XQ_PAGER` or `PAGER` environment
-variable (`XQ_PAGER` takes precedence). The pager can be disabled using the `--no-pager` option:
+Set `XQ_PAGER` or `PAGER` to a pager executable name or path, such as `less`.
+Do not include arguments: `xq` does not pass the value to a shell. To use custom
+arguments, put them in an executable wrapper and set the variable to its path.
+`XQ_PAGER` takes precedence even when empty; set it to an empty value or use
+`--no-pager` to print directly.
 
 ```
 xq --no-pager test/data/xml/unformatted.xml
