@@ -411,6 +411,7 @@ func FormatHtml(reader io.Reader, writer io.Writer, indent string, colors int) e
 	spaceContent := ""
 	forceNewLine := false
 	rawText := false
+	rawTextEndsWithNewline := false
 	selfClosingTags := getSelfClosingTags()
 	newline := "\n"
 	if indent == "" {
@@ -436,6 +437,9 @@ func FormatHtml(reader io.Reader, writer io.Writer, indent string, colors int) e
 		switch token {
 		case html.TextToken:
 			chars := string(tokenizer.Text())
+			if rawText {
+				rawTextEndsWithNewline = strings.HasSuffix(strings.TrimRight(chars, " \t\r"), "\n")
+			}
 			str := normalizeSpaces(chars, indent, level)
 			spaceContent = ""
 			if str == "" && chars != "" && !strings.Contains(chars, "\n") && tagJustOpened {
@@ -454,6 +458,7 @@ func FormatHtml(reader io.Reader, writer io.Writer, indent string, colors int) e
 			tagName, hasAttr := tokenizer.TagName()
 			selfClosingTag := token == html.SelfClosingTagToken
 			rawText = isRawTextElement(string(tagName))
+			rawTextEndsWithNewline = false
 
 			if !selfClosingTag && selfClosingTags[string(tagName)] {
 				selfClosingTag = true
@@ -502,10 +507,13 @@ func FormatHtml(reader io.Reader, writer io.Writer, indent string, colors int) e
 				level--
 			}
 			tagName, _ := tokenizer.TagName()
+			wasRawText := rawText
 			rawText = false
 
 			if forceNewLine {
 				_ = write(newline, strings.Repeat(indent, level))
+			} else if wasRawText && rawTextEndsWithNewline {
+				_ = write(strings.Repeat(indent, level))
 			} else if spaceContent != "" {
 				_ = write(spaceContent)
 			}
@@ -515,6 +523,7 @@ func FormatHtml(reader io.Reader, writer io.Writer, indent string, colors int) e
 			forceNewLine = true
 			tagJustOpened = false
 			spaceContent = ""
+			rawTextEndsWithNewline = false
 		case html.DoctypeToken:
 			docType := tokenizer.Text()
 			_ = write(tagColor("<!doctype "), string(docType), tagColor(">"), newline)
