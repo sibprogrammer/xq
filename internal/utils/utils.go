@@ -381,7 +381,6 @@ func CSSQuery(reader io.Reader, writer io.Writer, query string, attr string, opt
 				}
 				html, _ := item.Html()
 				if node.Namespace == "" && isRawTextElement(tagName) {
-					// Html() escapes the text of these elements.
 					html = item.Text()
 				}
 				reader := strings.NewReader(fmt.Sprintf("<%s%s>%s</%s>", tagName, attrsStr, html, tagName))
@@ -762,8 +761,6 @@ func getSelfClosingTags() map[string]bool {
 	}
 }
 
-// isRawTextElement reports whether the text of an HTML element is literal, so
-// character references in it are not decoded.
 func isRawTextElement(tagName string) bool {
 	switch tagName {
 	case "iframe", "noembed", "noframes", "noscript", "plaintext", "script", "style", "xmp":
