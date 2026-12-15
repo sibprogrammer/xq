@@ -703,18 +703,19 @@ func IsJSON(input string) bool {
 }
 
 func PagerPrint(reader io.Reader, writer io.Writer, pager string) error {
-	var args []string
-
 	if pager == "" {
 		_, err := io.Copy(writer, reader)
 		return err
 	}
 
-	if pager == "less" {
-		args = append(args, "--quit-if-one-screen", "--no-init", "--RAW-CONTROL-CHARS")
+	args := strings.Fields(pager)
+	command := args[0]
+	args = args[1:]
+	if command == "less" {
+		args = append([]string{"--quit-if-one-screen", "--no-init", "--RAW-CONTROL-CHARS"}, args...)
 	}
 
-	cmd := exec.Command(pager, args...)
+	cmd := exec.Command(command, args...)
 	cmd.Stdin = reader
 	cmd.Stdout = writer
 
