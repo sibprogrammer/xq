@@ -380,6 +380,9 @@ func CSSQuery(reader io.Reader, writer io.Writer, query string, attr string, opt
 					attrsStr = " " + strings.Join(attrs, " ")
 				}
 				html, _ := item.Html()
+				if node.Namespace == "" && isRawTextElement(tagName) {
+					html = item.Text()
+				}
 				reader := strings.NewReader(fmt.Sprintf("<%s%s>%s</%s>", tagName, attrsStr, html, tagName))
 				FormatHtml(reader, writer, options.Indent, options.Colors)
 			} else {
@@ -407,6 +410,7 @@ func FormatHtml(reader io.Reader, writer io.Writer, indent string, colors int) e
 	tagJustOpened := false
 	spaceContent := ""
 	forceNewLine := false
+	rawText := false
 	selfClosingTags := getSelfClosingTags()
 	newline := "\n"
 	if indent == "" {
@@ -438,7 +442,7 @@ func FormatHtml(reader io.Reader, writer io.Writer, indent string, colors int) e
 				spaceContent = chars
 			}
 			hasContent = str != ""
-			if hasContent {
+			if hasContent && !rawText {
 				str, _ = escapeText(str)
 			}
 			_ = write(str)
@@ -449,6 +453,7 @@ func FormatHtml(reader io.Reader, writer io.Writer, indent string, colors int) e
 
 			tagName, hasAttr := tokenizer.TagName()
 			selfClosingTag := token == html.SelfClosingTagToken
+			rawText = isRawTextElement(string(tagName))
 
 			if !selfClosingTag && selfClosingTags[string(tagName)] {
 				selfClosingTag = true
@@ -497,6 +502,7 @@ func FormatHtml(reader io.Reader, writer io.Writer, indent string, colors int) e
 				level--
 			}
 			tagName, _ := tokenizer.TagName()
+			rawText = false
 
 			if forceNewLine {
 				_ = write(newline, strings.Repeat(indent, level))
@@ -754,6 +760,15 @@ func getSelfClosingTags() map[string]bool {
 		"track":  true,
 		"wbr":    true,
 	}
+}
+
+func isRawTextElement(tagName string) bool {
+	switch tagName {
+	case "iframe", "noembed", "noframes", "noscript", "plaintext", "script", "style", "xmp":
+		return true
+	}
+
+	return false
 }
 
 func escapeText(input string) (string, error) {

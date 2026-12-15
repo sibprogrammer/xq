@@ -91,6 +91,7 @@ func TestFormatHtml(t *testing.T) {
 		"unformatted5.html": "formatted5.html",
 		"unformatted6.html": "formatted6.html",
 		"unformatted7.html": "formatted7.html",
+		"unformatted8.html": "formatted8.html",
 		"unformatted.xml":   "formatted.xml",
 	}
 
@@ -261,6 +262,8 @@ func TestCSSQuery(t *testing.T) {
 		{input: "formatted.html", node: false, query: "script", attr: "src", result: "foo.js\nbar.js\nbaz.js"},
 		{input: "formatted.html", node: true, query: "p", attr: "", result: "<p>text</p>"},
 		{input: "formatted.html", node: true, query: "a", attr: "", result: "<a href=\"https://example.com\">link</a>"},
+		{input: "formatted8.html", node: true, query: "style", attr: "", result: "<style>ul > li::after { content: \"&\"; }</style>"},
+		{input: "formatted8.html", node: true, query: "noscript", attr: "", result: "<noscript><iframe src=\"https://example.com/ns.html?id=1&v=2\"></iframe></noscript>"},
 	}
 
 	for _, testCase := range tests {
