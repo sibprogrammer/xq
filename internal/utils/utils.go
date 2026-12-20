@@ -117,6 +117,16 @@ func FormatXml(reader io.Reader, writer io.Writer, indent string, colors int) er
 
 		switch typedToken := token.(type) {
 		case xml.ProcInst:
+			spaceContent = ""
+			if !startTagClosed {
+				closeTag(">", level-1)
+			}
+			if level > 0 {
+				if !hasContent {
+					_ = write(newline, strings.Repeat(indent, level))
+				}
+				lastTagName = ""
+			}
 			_ = write(tagColor("<?"), typedToken.Target)
 
 			pi := strings.TrimSpace(string(typedToken.Inst))
@@ -136,7 +146,10 @@ func FormatXml(reader io.Reader, writer io.Writer, indent string, colors int) er
 				}
 			}
 
-			_ = write(tagColor("?>"), newline)
+			_ = write(tagColor("?>"))
+			if level == 0 {
+				_ = write(newline)
+			}
 		case xml.StartElement:
 			spaceContent = ""
 			if !startTagClosed {
@@ -196,6 +209,10 @@ func FormatXml(reader io.Reader, writer io.Writer, indent string, colors int) er
 			spaceContent = ""
 			if !startTagClosed {
 				closeTag(">", level-1)
+			}
+
+			if level > 0 {
+				lastTagName = ""
 			}
 
 			for index, commentLine := range strings.Split(string(typedToken), "\n") {
