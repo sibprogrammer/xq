@@ -4,8 +4,8 @@ go 1.27.0
 
 require (
 	github.com/PuerkitoBio/goquery v1.14.0
-	github.com/antchfx/xmlquery v1.5.2
-	github.com/antchfx/xpath v1.3.9
+	github.com/antchfx/xmlquery v1.6.0
+	github.com/antchfx/xpath v1.4.0
 	github.com/fatih/color v1.19.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
