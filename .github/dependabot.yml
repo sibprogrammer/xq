@@ -4,6 +4,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      thirdparties:
+        patterns:
+          - "*"
     commit-message:
       prefix: "TECH "
 
