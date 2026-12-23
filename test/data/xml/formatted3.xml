@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="windows-1251"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <reg:register updateTime="2012-01-02T05:05:05" xmlns:reg="http://rsoc.ru">
   <content id="1" includeTime="2012-01-01T01:01:01">
     <decision date="2012-01-01" number="Решение  N  1" org="ФОИВ N 1"/>

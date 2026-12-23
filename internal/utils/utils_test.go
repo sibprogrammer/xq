@@ -82,6 +82,29 @@ func TestFormatXml(t *testing.T) {
 	}
 }
 
+func TestFormatXmlEncoding(t *testing.T) {
+	tests := map[string]string{
+		"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><tag>caf\xe9</tag>": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<tag>café</tag>\n",
+		"<?xml version='1.0' encoding='ISO-8859-1'?><tag>caf\xe9</tag>":     "<?xml version='1.0' encoding='UTF-8'?>\n<tag>café</tag>\n",
+		"<?xml version=\"1.0\" encoding=\"utf-8\"?><tag>café</tag>":         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<tag>café</tag>\n",
+		"<?xml version=\"1.0\" encoding = \"ISO-8859-1\"?><tag>café</tag>":  "<?xml version=\"1.0\" encoding = \"ISO-8859-1\"?>\n<tag>café</tag>\n",
+		"<?xml encoding=\"ISO-8859-1\"?><tag>caf\xe9</tag>":                 "<?xml encoding=\"UTF-8\"?>\n<tag>café</tag>\n",
+		"<?xml version=\"1.0\"?><tag>café</tag>":                            "<?xml version=\"1.0\"?>\n<tag>café</tag>\n",
+		"<?xml version=\"1.0\" encoding=\"\"?><tag>café</tag>":              "<?xml version=\"1.0\" encoding=\"\"?>\n<tag>café</tag>\n",
+	}
+
+	for input, expected := range tests {
+		output := new(strings.Builder)
+		assert.Nil(t, FormatXml(strings.NewReader(input), output, "  ", ColorsDisabled))
+		assert.Equal(t, expected, output.String())
+
+		// formatting the result again must not change it
+		again := new(strings.Builder)
+		assert.Nil(t, FormatXml(strings.NewReader(output.String()), again, "  ", ColorsDisabled))
+		assert.Equal(t, expected, again.String())
+	}
+}
+
 func TestFormatHtml(t *testing.T) {
 	files := map[string]string{
 		"unformatted.html":  "formatted.html",

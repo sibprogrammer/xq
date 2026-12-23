@@ -49,6 +49,7 @@ type QueryOptions struct {
 var ErrNoMatch = errors.New("no matches found")
 
 var xmlDeclVersion = regexp.MustCompile(`^(<\?xml\s+version\s*=\s*["'])1\.1(["'])`)
+var xmlDeclEncoding = regexp.MustCompile(`encoding=["']([^"']+)["']`)
 
 func SanitizeXmlVersion(reader io.Reader) (io.Reader, string) {
 	buf := make([]byte, 64)
@@ -123,6 +124,14 @@ func FormatXml(reader io.Reader, writer io.Writer, indent string, colors int) er
 			if typedToken.Target == "xml" && origXmlVersion != "" {
 				pi = strings.Replace(pi, "1.0", origXmlVersion, 1)
 				origXmlVersion = ""
+			}
+			if typedToken.Target == "xml" {
+				// the decoded text is always written as UTF-8. With spaces around "=",
+				// encoding/xml ignores the encoding and leaves the text as it was.
+				match := xmlDeclEncoding.FindStringSubmatchIndex(pi)
+				if match != nil && !strings.EqualFold(pi[match[2]:match[3]], "utf-8") {
+					pi = pi[:match[2]] + "UTF-8" + pi[match[3]:]
+				}
 			}
 			if pi != "" {
 				attrs := strings.Split(pi, " ")
