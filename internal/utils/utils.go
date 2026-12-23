@@ -804,19 +804,22 @@ func escapeText(input string) (string, error) {
 	return result, nil
 }
 
+var (
+	leadingNewlineSpaces  = regexp.MustCompile("^ *\n +")
+	trailingNewlineSpaces = regexp.MustCompile("\n +$")
+)
+
 func normalizeSpaces(input string, indent string, level int) string {
 	if strings.TrimSpace(input) == "" {
 		input = ""
 	}
 
-	regexpHead, _ := regexp.Compile("^ *\n +")
-	if regexpHead.MatchString(input) {
+	if leadingNewlineSpaces.MatchString(input) {
 		input = strings.TrimLeft(input, " \n")
 		input = "\n" + strings.Repeat(indent, level) + input
 	}
 
-	regexpTail, _ := regexp.Compile("\n +$")
-	if regexpTail.MatchString(input) {
+	if trailingNewlineSpaces.MatchString(input) {
 		input = strings.TrimRight(input, " \n")
 		input += "\n" + strings.Repeat(indent, level-1)
 	} else {
