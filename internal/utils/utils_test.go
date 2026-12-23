@@ -90,6 +90,7 @@ func TestFormatXmlEncoding(t *testing.T) {
 		"<?xml version=\"1.0\" encoding = \"ISO-8859-1\"?><tag>café</tag>":  "<?xml version=\"1.0\" encoding = \"ISO-8859-1\"?>\n<tag>café</tag>\n",
 		"<?xml encoding=\"ISO-8859-1\"?><tag>caf\xe9</tag>":                 "<?xml encoding=\"UTF-8\"?>\n<tag>café</tag>\n",
 		"<?xml version=\"1.0\"?><tag>café</tag>":                            "<?xml version=\"1.0\"?>\n<tag>café</tag>\n",
+		"<?xml version=\"1.0\" encoding=\"\"?><tag>café</tag>":              "<?xml version=\"1.0\" encoding=\"\"?>\n<tag>café</tag>\n",
 	}
 
 	for input, expected := range tests {

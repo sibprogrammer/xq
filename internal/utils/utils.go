@@ -49,7 +49,7 @@ type QueryOptions struct {
 var ErrNoMatch = errors.New("no matches found")
 
 var xmlDeclVersion = regexp.MustCompile(`^(<\?xml\s+version\s*=\s*["'])1\.1(["'])`)
-var xmlDeclEncoding = regexp.MustCompile(`encoding=["']([^"']*)["']`)
+var xmlDeclEncoding = regexp.MustCompile(`encoding=["']([^"']+)["']`)
 
 func SanitizeXmlVersion(reader io.Reader) (io.Reader, string) {
 	buf := make([]byte, 64)
