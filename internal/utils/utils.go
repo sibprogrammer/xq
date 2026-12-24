@@ -818,7 +818,7 @@ func normalizeSpaces(input string, indent string, level int) string {
 	regexpTail, _ := regexp.Compile("\n +$")
 	if regexpTail.MatchString(input) {
 		input = strings.TrimRight(input, " \n")
-		input += "\n" + strings.Repeat(indent, level-1)
+		input += "\n" + strings.Repeat(indent, max(level-1, 0))
 	} else {
 		input = strings.TrimRight(input, " ")
 	}
