@@ -271,18 +271,23 @@ func detectFormat(flags *pflag.FlagSet, origReader io.Reader) (utils.ContentType
 	}
 
 	buf := make([]byte, 10)
-	length, err := origReader.Read(buf)
-	if err != nil {
+	// A single Read may return fewer bytes than asked for (a pipe does), or
+	// return the last bytes together with io.EOF, so read until the buffer is full.
+	length, err := io.ReadFull(origReader, buf)
+	if length == 0 {
 		return utils.ContentText, origReader
+	}
+	if err != nil && err != io.EOF && err != io.ErrUnexpectedEOF {
+		return utils.ContentText, io.MultiReader(bytes.NewReader(buf[:length]), origReader)
 	}
 
 	reader := io.MultiReader(bytes.NewReader(buf[:length]), origReader)
 
-	if utils.IsJSON(string(buf)) {
+	if utils.IsJSON(string(buf[:length])) {
 		return utils.ContentJson, reader
 	}
 
-	if utils.IsHTML(string(buf)) {
+	if utils.IsHTML(string(buf[:length])) {
 		return utils.ContentHtml, reader
 	}
 
