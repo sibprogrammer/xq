@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/antchfx/xmlquery"
 	"github.com/sibprogrammer/xq/internal/utils"
@@ -240,4 +242,44 @@ Bye.`,
 			}
 		})
 	}
+}
+
+func TestDetectFormatSplitReads(t *testing.T) {
+	flags := pflag.NewFlagSet("test", pflag.ContinueOnError)
+	flags.Bool("html", false, "")
+
+	tests := []struct {
+		name  string
+		input string
+		want  utils.ContentType
+	}{
+		{"html", "<!DOCTYPE html><html><body></body></html>", utils.ContentHtml},
+		{"json", "  \n  {\"key\": \"value\"}", utils.ContentJson},
+		{"xml", "<?xml version=\"1.0\"?><root/>", utils.ContentXml},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// A pipe may hand over the first bytes of the input in several short reads.
+			got, reader := detectFormat(flags, iotest.OneByteReader(strings.NewReader(tt.input)))
+			assert.Equal(t, tt.want, got)
+
+			content, err := io.ReadAll(reader)
+			assert.Nil(t, err)
+			assert.Equal(t, tt.input, string(content))
+		})
+	}
+}
+
+func TestDetectFormatDataWithEOF(t *testing.T) {
+	flags := pflag.NewFlagSet("test", pflag.ContinueOnError)
+	flags.Bool("html", false, "")
+
+	// Readers may return the last bytes together with io.EOF; they must not be dropped.
+	got, reader := detectFormat(flags, iotest.DataErrReader(strings.NewReader(`{"a": 1}`)))
+	assert.Equal(t, utils.ContentJson, got)
+
+	content, err := io.ReadAll(reader)
+	assert.Nil(t, err)
+	assert.Equal(t, `{"a": 1}`, string(content))
 }
