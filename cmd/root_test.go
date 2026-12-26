@@ -144,6 +144,17 @@ func TestCDATASupport(t *testing.T) {
 	assert.Equal(t, expected, result)
 }
 
+func TestProcessAsJSONPreservesLargeIntegers(t *testing.T) {
+	flags := pflag.NewFlagSet("test", pflag.ContinueOnError)
+	flags.Bool("compact", true, "")
+	flags.Bool("no-color", true, "")
+	const input = `{"id":9007199254740993}`
+	var output bytes.Buffer
+	err := processAsJSON(flags, strings.NewReader(input), &output, utils.ContentJson)
+	assert.NoError(t, err)
+	assert.Contains(t, output.String(), "9007199254740993")
+}
+
 func TestProcessAsJSON(t *testing.T) {
 	tests := []struct {
 		name        string
