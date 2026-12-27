@@ -161,6 +161,7 @@ func TestFormatJson(t *testing.T) {
 		{"empty array", "[]", "[]\n"},
 		{"nested empty containers in object", "{\"a\":{},\"b\":[]}", "{\n  \"a\": {},\n  \"b\": []\n}\n"},
 		{"nested empty containers in array", "[{},[]]", "[\n  {},\n  []\n]\n"},
+		{"control characters in key and value", `{"a\u0000":"\u0007\u000b<&>"}`, "{\n  \"a\\u0000\": \"\\u0007\\u000b<&>\"\n}\n"},
 	}
 
 	for _, testCase := range tests {

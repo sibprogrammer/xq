@@ -559,6 +559,16 @@ func FormatJson(reader io.Reader, writer io.Writer, indent string, colors int) e
 	decoder := json.NewDecoder(reader)
 	decoder.UseNumber()
 
+	// Go string literals allow escapes such as \x00 that JSON does not.
+	var quoted bytes.Buffer
+	encoder := json.NewEncoder(&quoted)
+	encoder.SetEscapeHTML(false)
+	quote := func(s string) string {
+		quoted.Reset()
+		_ = encoder.Encode(s) // Encoding a string to a bytes.Buffer cannot fail.
+		return strings.TrimSuffix(quoted.String(), "\n")
+	}
+
 	if ColorsDefault != colors {
 		color.NoColor = colors == ColorsDisabled
 	}
@@ -613,7 +623,7 @@ func FormatJson(reader io.Reader, writer io.Writer, indent string, colors int) e
 						return err
 					}
 
-					if err := write(attrColor(strconv.Quote(key)), ": "); err != nil {
+					if err := write(attrColor(quote(key)), ": "); err != nil {
 						return err
 					}
 					if err := formatToken(valueToken, level); err != nil {
@@ -678,7 +688,7 @@ func FormatJson(reader io.Reader, writer io.Writer, indent string, colors int) e
 				return fmt.Errorf("unexpected JSON delimiter %q", typedToken)
 			}
 		case string:
-			return write(valueColor(strconv.Quote(typedToken)))
+			return write(valueColor(quote(typedToken)))
 		case float64, json.Number, bool:
 			return write(valueColor(typedToken))
 		case nil:
