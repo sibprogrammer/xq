@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/PuerkitoBio/goquery"
@@ -555,6 +556,31 @@ func FormatHtml(reader io.Reader, writer io.Writer, indent string, colors int) e
 	return write("\n")
 }
 
+// Keep non-printing runes visible so distinct keys do not look identical.
+// The JSON encoder has already escaped control characters below U+0020.
+func escapeNonPrinting(s string) string {
+	var out strings.Builder
+	start := 0
+	for i, r := range s {
+		if strconv.IsPrint(r) {
+			continue
+		}
+		out.WriteString(s[start:i])
+		if r <= 0xffff {
+			fmt.Fprintf(&out, "\\u%04x", r)
+		} else {
+			high, low := utf16.EncodeRune(r)
+			fmt.Fprintf(&out, "\\u%04x\\u%04x", high, low)
+		}
+		start = i + utf8.RuneLen(r)
+	}
+	if start == 0 {
+		return s
+	}
+	out.WriteString(s[start:])
+	return out.String()
+}
+
 func FormatJson(reader io.Reader, writer io.Writer, indent string, colors int) error {
 	decoder := json.NewDecoder(reader)
 	decoder.UseNumber()
@@ -566,7 +592,7 @@ func FormatJson(reader io.Reader, writer io.Writer, indent string, colors int) e
 	quote := func(s string) string {
 		quoted.Reset()
 		_ = encoder.Encode(s) // Encoding a string to a bytes.Buffer cannot fail.
-		return strings.TrimSuffix(quoted.String(), "\n")
+		return escapeNonPrinting(strings.TrimSuffix(quoted.String(), "\n"))
 	}
 
 	if ColorsDefault != colors {
