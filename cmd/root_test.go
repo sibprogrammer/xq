@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -131,6 +132,32 @@ func TestRootCmd(t *testing.T) {
 
 	_, err = execute(command, "--indent", "incorrect", xmlFilePath)
 	assert.ErrorContains(t, err, "invalid argument")
+}
+
+func TestMultipleInputs(t *testing.T) {
+	bad := filepath.Join(t.TempDir(), "invalid.xml")
+	if err := os.WriteFile(bad, []byte("not XML"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	good := filepath.Join("..", "test", "data", "xml", "unformatted.xml")
+	other := filepath.Join("..", "test", "data", "xml", "unformatted2.xml")
+
+	cmd := NewRootCmd()
+	InitFlags(cmd)
+
+	_, err := execute(cmd, "--no-pager", "-j", bad, good)
+	assert.ErrorContains(t, err, "error while parsing XML")
+
+	output, err := execute(cmd, "--no-pager", "-x", "//first_name", bad, good)
+	assert.ErrorContains(t, err, "invalid XML")
+	assert.NotContains(t, output, "John")
+
+	_, err = execute(cmd, "--no-pager", "--strict", "-x", "//missing", bad, good)
+	assert.ErrorContains(t, err, "invalid XML")
+
+	output, err = execute(cmd, "--no-pager", "--strict", "-x", "//first_name", other, good)
+	assert.NoError(t, err)
+	assert.Equal(t, "John", output)
 }
 
 func TestCDATASupport(t *testing.T) {
