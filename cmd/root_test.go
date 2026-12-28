@@ -152,7 +152,11 @@ func TestProcessAsJSONPreservesLargeIntegers(t *testing.T) {
 	var output bytes.Buffer
 	err := processAsJSON(flags, strings.NewReader(input), &output, utils.ContentJson)
 	assert.NoError(t, err)
-	assert.Contains(t, output.String(), "9007199254740993")
+	decoder := json.NewDecoder(strings.NewReader(output.String()))
+	decoder.UseNumber()
+	var decoded map[string]interface{}
+	assert.NoError(t, decoder.Decode(&decoded))
+	assert.Equal(t, json.Number("9007199254740993"), decoded["id"])
 }
 
 func TestProcessAsJSON(t *testing.T) {
