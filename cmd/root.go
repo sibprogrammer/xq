@@ -336,6 +336,7 @@ func processAsJSON(flags *pflag.FlagSet, reader io.Reader, w io.Writer, contentT
 		result = utils.NodeToJSON(doc, jsonDepth)
 	case utils.ContentJson:
 		decoder := json.NewDecoder(reader)
+		decoder.UseNumber()
 		if err := decoder.Decode(&result); err != nil {
 			return fmt.Errorf("error while parsing JSON: %w", err)
 		}
