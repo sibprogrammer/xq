@@ -58,6 +58,25 @@ Extract the text content of all nodes with `city` name:
 cat test/data/xml/unformatted.xml | xq -x //city
 ```
 
+Use `-e` (`--extract`) to print only the first matching node's text.
+For example, given two cities, `-x` prints both while `-e` prints only the first:
+
+```sh
+xml='<cities><city>Oslo</city><city>Lima</city></cities>'
+echo "$xml" | xq -x '//city'
+# Oslo
+# Lima
+echo "$xml" | xq -e '//city'
+# Oslo
+```
+
+For an XPath expression that returns a number, use `-x`:
+
+```sh
+echo "$xml" | xq -x 'count(//city)'
+# 2
+```
+
 Extract the value of attribute named `status` and belonging to `user`:
 
 ```
