@@ -241,3 +241,17 @@ Bye.`,
 		})
 	}
 }
+
+func TestProcessAsJSONMultipleValues(t *testing.T) {
+	flags := pflag.NewFlagSet("test", pflag.ContinueOnError)
+	flags.Bool("compact", true, "")
+	flags.Bool("no-color", true, "")
+
+	var output bytes.Buffer
+	err := processAsJSON(flags, strings.NewReader("{\"id\":1}\n{\"id\":2}\n"), &output, utils.ContentJson)
+	assert.NoError(t, err)
+	assert.Equal(t, "{\"id\": 1}\n{\"id\": 2}\n", output.String())
+
+	err = processAsJSON(flags, strings.NewReader("{\"id\":1} oops"), &output, utils.ContentJson)
+	assert.Error(t, err)
+}
