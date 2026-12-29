@@ -115,6 +115,7 @@ func TestFormatHtml(t *testing.T) {
 		"unformatted6.html": "formatted6.html",
 		"unformatted7.html": "formatted7.html",
 		"unformatted8.html": "formatted8.html",
+		"unformatted9.html": "formatted9.html",
 		"unformatted.xml":   "formatted.xml",
 	}
 
