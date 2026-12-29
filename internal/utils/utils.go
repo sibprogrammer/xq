@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/PuerkitoBio/goquery"
@@ -555,9 +556,44 @@ func FormatHtml(reader io.Reader, writer io.Writer, indent string, colors int) e
 	return write("\n")
 }
 
+// Keep non-printing runes visible so distinct keys do not look identical.
+// The JSON encoder has already escaped control characters below U+0020.
+func escapeNonPrinting(s string) string {
+	var out strings.Builder
+	start := 0
+	for i, r := range s {
+		if strconv.IsPrint(r) {
+			continue
+		}
+		out.WriteString(s[start:i])
+		if r <= 0xffff {
+			fmt.Fprintf(&out, "\\u%04x", r)
+		} else {
+			high, low := utf16.EncodeRune(r)
+			fmt.Fprintf(&out, "\\u%04x\\u%04x", high, low)
+		}
+		start = i + utf8.RuneLen(r)
+	}
+	if start == 0 {
+		return s
+	}
+	out.WriteString(s[start:])
+	return out.String()
+}
+
 func FormatJson(reader io.Reader, writer io.Writer, indent string, colors int) error {
 	decoder := json.NewDecoder(reader)
 	decoder.UseNumber()
+
+	// Go string literals allow escapes such as \x00 that JSON does not.
+	var quoted bytes.Buffer
+	encoder := json.NewEncoder(&quoted)
+	encoder.SetEscapeHTML(false)
+	quote := func(s string) string {
+		quoted.Reset()
+		_ = encoder.Encode(s) // Encoding a string to a bytes.Buffer cannot fail.
+		return escapeNonPrinting(strings.TrimSuffix(quoted.String(), "\n"))
+	}
 
 	if ColorsDefault != colors {
 		color.NoColor = colors == ColorsDisabled
@@ -613,7 +649,7 @@ func FormatJson(reader io.Reader, writer io.Writer, indent string, colors int) e
 						return err
 					}
 
-					if err := write(attrColor(strconv.Quote(key)), ": "); err != nil {
+					if err := write(attrColor(quote(key)), ": "); err != nil {
 						return err
 					}
 					if err := formatToken(valueToken, level); err != nil {
@@ -678,7 +714,7 @@ func FormatJson(reader io.Reader, writer io.Writer, indent string, colors int) e
 				return fmt.Errorf("unexpected JSON delimiter %q", typedToken)
 			}
 		case string:
-			return write(valueColor(strconv.Quote(typedToken)))
+			return write(valueColor(quote(typedToken)))
 		case float64, json.Number, bool:
 			return write(valueColor(typedToken))
 		case nil:
