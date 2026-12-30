@@ -335,9 +335,19 @@ func processAsJSON(flags *pflag.FlagSet, reader io.Reader, w io.Writer, contentT
 		}
 		result = utils.NodeToJSON(doc, jsonDepth)
 	case utils.ContentJson:
+		// the input may hold several values (e.g. JSON Lines), keep all of them
 		decoder := json.NewDecoder(reader)
-		if err := decoder.Decode(&result); err != nil {
-			return fmt.Errorf("error while parsing JSON: %w", err)
+		for count := 0; ; count++ {
+			var value interface{}
+			if err := decoder.Decode(&value); err != nil {
+				if err == io.EOF && count > 0 {
+					return nil
+				}
+				return fmt.Errorf("error while parsing JSON: %w", err)
+			}
+			if err := writeAsJSON(flags, w, value, jsonCompact); err != nil {
+				return err
+			}
 		}
 	default:
 		// Treat as plain text
@@ -349,6 +359,10 @@ func processAsJSON(flags *pflag.FlagSet, reader io.Reader, w io.Writer, contentT
 			"text": string(content),
 		}
 	}
+	return writeAsJSON(flags, w, result, jsonCompact)
+}
+
+func writeAsJSON(flags *pflag.FlagSet, w io.Writer, result interface{}, jsonCompact bool) error {
 	jsonData, err := json.Marshal(result)
 	if err != nil {
 		return fmt.Errorf("error while marshaling JSON: %w", err)
