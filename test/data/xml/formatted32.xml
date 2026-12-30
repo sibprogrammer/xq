@@ -1,0 +1,15 @@
+<root>
+  <a x="1">
+    <?pi data?>
+  </a>
+  <b>
+    <!-- note -->
+  </b>
+  <c>
+    <?pi data?>text</c>
+  <d>
+    <e/>
+    <?pi d?>
+    <f/>
+  </d>
+</root>
