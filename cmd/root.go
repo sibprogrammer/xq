@@ -111,8 +111,9 @@ func NewRootCmd() *cobra.Command {
 			matchFound := false
 
 			go func() {
+				var err error
 				defer func() {
-					_ = pw.Close()
+					_ = pw.CloseWithError(err)
 				}()
 
 				for _, reader := range readers {
@@ -128,16 +129,13 @@ func NewRootCmd() *cobra.Command {
 						matchFound = true
 					} else if errors.Is(err, utils.ErrNoMatch) {
 						err = nil
+					} else {
+						return
 					}
-				}
-
-				if err != nil {
-					fmt.Println("Error:", err)
-					os.Exit(1)
 				}
 			}()
 
-			if err = utils.PagerPrint(pr, cmd.OutOrStdout(), getPager(cmd.Flags())); err != nil {
+			if err := utils.PagerPrint(pr, cmd.OutOrStdout(), getPager(cmd.Flags())); err != nil {
 				return err
 			}
 
