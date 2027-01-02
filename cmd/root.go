@@ -271,23 +271,53 @@ func detectFormat(flags *pflag.FlagSet, origReader io.Reader) (utils.ContentType
 	}
 
 	buf := make([]byte, 10)
-	length, err := origReader.Read(buf)
-	if err != nil {
-		return utils.ContentText, origReader
+	length, tail := readFormatPrefix(origReader, buf)
+	if length == 0 {
+		return utils.ContentText, tail
 	}
 
-	reader := io.MultiReader(bytes.NewReader(buf[:length]), origReader)
+	reader := io.MultiReader(bytes.NewReader(buf[:length]), tail)
 
-	if utils.IsJSON(string(buf)) {
+	if utils.IsJSON(string(buf[:length])) {
 		return utils.ContentJson, reader
 	}
 
-	if utils.IsHTML(string(buf)) {
+	if utils.IsHTML(string(buf[:length])) {
 		return utils.ContentHtml, reader
 	}
 
 	return utils.ContentXml, reader
 }
+
+// readFormatPrefix reads the first bytes of the input into buf and returns how many it read and
+// the reader for the rest of the input. A single Read may return fewer bytes than asked for (a
+// pipe does), or return the last bytes together with io.EOF, so it keeps reading while the bytes
+// so far do not settle the format. It stops as soon as they do, so a short document from a
+// producer that keeps the pipe open is still processed right away. A read error other than
+// io.EOF is returned again by the rest of the input, after the bytes read before it.
+func readFormatPrefix(origReader io.Reader, buf []byte) (int, io.Reader) {
+	length := 0
+	for length < len(buf) {
+		n, err := origReader.Read(buf[length:])
+		length += n
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return length, errReader{err}
+		}
+		prefix := string(buf[:length])
+		if utils.IsJSON(prefix) || utils.IsHTML(prefix) {
+			break
+		}
+	}
+	return length, origReader
+}
+
+// errReader returns err from every Read.
+type errReader struct{ err error }
+
+func (r errReader) Read([]byte) (int, error) { return 0, r.err }
 
 func processContent(reader io.Reader, pw io.Writer, flags *pflag.FlagSet, jsonOutputMode bool, indent string, colors int) error {
 	var err error
